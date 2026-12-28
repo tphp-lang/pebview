@@ -1,0 +1,68 @@
+namespace Pebview;
+
+/**
+ * bind 回调事件：封装一次 JS → TP 调用（请求 id + 参数串 + 所属窗口）。
+ *
+ * struct 而非 class：spec 18 禁止类属性存储借用指针，而 webview_t 句柄
+ * 必须随事件传递（struct 字段是 C 布局直通，允许指针）。
+ *
+ * 实例由 Window 的回调桥在 spawn 工作线程内构造、随闭包调用短命存在——
+ * webview_return 允许从任意线程回包（api.h 契约），eval 同理只读引擎。
+ *
+ * 参数与回包走语言内建 Json 库 + 用户 class/struct（Go 绑定里 reflect +
+ * encoding/json 的编译期对应物）：
+ *   JS:  window.double({n: 21})            // 约定传单个对象
+ *   TP:  $in:DoubleIn = Json::decode($e->argsJson()) or { ... };
+ *        $e->ret(Json::encode($out));      // class/struct → JSON 文本
+ */
+struct Event
+{
+    public ?C_webview_t $w;
+    public string $id;
+    public string $args;
+
+    /**
+     * 本次调用的参数 JSON——剥掉 webview 参数列表的外层括号（req 形如 "[...]"），
+     * 返回单个值的 JSON 文本，直接交给 Json::decode 落到具体 class/struct。
+     * 约定 JS 侧传单个对象（多参数打包进对象字段）；零参数调用返回 ""（无需 decode）。
+     */
+    public function argsJson(): string
+    {
+        $n = $this->args->charLength();
+        if ($n < 2) {
+            return "";
+        }
+        return $this->args->substr(1, $n - 2);
+    }
+
+    /** 在页面上下文执行 JS */
+    public function eval(string $js): void
+    {
+        $w = $this->w;
+        if ($w == null) {
+            return; // 窗口已销毁：丢弃
+        }
+        C_webview_eval($w, cStr($js));
+    }
+
+    /** 成功回包：$json 为 JSON 文本（通常 Json::encode(class/struct)），
+     *  JS 侧 `await window.<name>(...)` 得到该值 */
+    public function ret(string $json): void
+    {
+        $w = $this->w;
+        if ($w == null) {
+            return; // 窗口已销毁：丢弃（飞行回调与 destroy 的微秒级竞态，与 V/Go 同权衡）
+        }
+        C_webview_return($w, cStr($this->id), 0, cStr($json));
+    }
+
+    /** 错误回包：JS 侧 await 抛出（status != 0 的 webview 约定） */
+    public function retError(string $msg): void
+    {
+        $w = $this->w;
+        if ($w == null) {
+            return;
+        }
+        C_webview_return($w, cStr($this->id), 1, cStr($msg));
+    }
+}

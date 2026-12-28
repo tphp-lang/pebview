@@ -1,0 +1,65 @@
+use Os\Process;
+use function Os\isFile;
+
+function main(): !void {
+    $file = "../webview.o";
+    $args = [
+        "-c",
+        "../webview/src/webview.cc",
+        "-O2",
+        // WEBVIEW_API 在 C++ 下默认展开为 inline：未被 odr-use 的 API（如
+        // webview_unbind/webview_return）不发射符号，链接期 undefined——
+        // 静态链接场景按头文件约定定义 WEBVIEW_STATIC（= extern）
+        "-DWEBVIEW_STATIC",
+        "-I../webview/include",
+        "-I../webview2",
+        "-o",
+        $file
+    ];
+    if (TPHP_OS == "windows") {
+        $args->pushAll(
+            [
+                "-ldwmapi",
+                "-lcomdlg32",
+                "-lgdi32",
+                "-lshlwapi",
+                "-lversion",
+                "-lc++",
+                "-lunwind"
+            ]
+        );
+    } else if (TPHP_OS == "linux") {
+        $args->pushAll(
+            [
+                "-ldl",
+                "-lwebkit2gtk-4.1",
+                "-ljavascriptcoregtk-4.1",
+                "-lgtk-3",
+                "-lgdk-3",
+                "-lgobject-2.0",
+                "-lglib-2.0",
+                "-lpthread",
+                "-lstdc++"
+            ]
+        );
+    } else {
+        $args->pushAll([
+            "-lc++",
+            "-framework",
+            "WebKit",
+            "-framework",
+            "Cocoa",
+            "-framework",
+            "Carbon",
+            "-framework",
+            "Foundation",
+            "-framework",
+            "AppKit"
+        ]);
+    }
+    $p = new Process("clang", $args);
+    $p->run();
+    if (!isFile($file)) {
+        error("Failed to compile webview.o");
+    }
+}

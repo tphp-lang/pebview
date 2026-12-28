@@ -1,0 +1,9 @@
+{
+    "name": "Pebview",
+    "version": "0.0.1",
+    "type": "lib",
+    "require": {},
+    "scripts": {
+        "install": "scripts/install.tp"
+    }
+}

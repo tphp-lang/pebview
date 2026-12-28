@@ -1,0 +1,58 @@
+namespace Pebview;
+
+
+#flag -I{TPHP_VENDOR}/webview/include;
+#include "webview/api.h";
+#flag "{TPHP_VENDOR}/webview.o";
+
+#if windows {
+    #flag -lole32 -ldwmapi -lcomdlg32 -lgdi32 -lshlwapi -lversion;
+    #flag -lc++ -lunwind;
+} #elseif linux {
+    #flag -ldl -lwebkit2gtk-4.1 -ljavascriptcoregtk-4.1 -lgtk-3 -lgdk-3;
+    #flag -lgobject-2.0 -lglib-2.0 -lpthread -lstdc++;
+} #elseif darwin {
+    #flag -lc++;
+    #flag -framework WebKit -framework Cocoa -framework Carbon;
+    #flag -framework Foundation -framework AppKit;
+}
+
+// ---- 错误码（webview_error_t，errors.h）：extern 返回 int，0 = 成功 ----
+const WEBVIEW_ERROR_OK = 0;
+const WEBVIEW_ERROR_UNSPECIFIED = -1;
+const WEBVIEW_ERROR_INVALID_ARGUMENT = -2;
+const WEBVIEW_ERROR_INVALID_STATE = -3;
+const WEBVIEW_ERROR_CANCELED = -4;
+const WEBVIEW_ERROR_MISSING_DEPENDENCY = -5;
+const WEBVIEW_ERROR_DUPLICATE = 1;
+const WEBVIEW_ERROR_NOT_FOUND = 2;
+
+// ---- 原生句柄种类（webview_native_handle_kind_t，types.h）----
+const NATIVE_HANDLE_UI_WINDOW = 0;
+const NATIVE_HANDLE_UI_WIDGET = 1;
+const NATIVE_HANDLE_BROWSER_CONTROLLER = 2;
+
+// ---- 实例生命周期（webview_t = void*，create 失败返回 null）----
+extern fn C_webview_create(int $debug, ?voidptr $window): ?C_webview_t;
+extern fn C_webview_destroy(?C_webview_t $w): int;
+extern fn C_webview_run(?C_webview_t $w): int;
+extern fn C_webview_terminate(?C_webview_t $w): int;
+extern fn C_webview_dispatch(?C_webview_t $w, cfun(voidptr, voidptr): void $fn, ?voidptr $arg): int;
+
+// ---- 窗口 ----
+extern fn C_webview_get_window(?C_webview_t $w): ?voidptr;
+extern fn C_webview_get_native_handle(?C_webview_t $w, int $kind): ?voidptr;
+extern fn C_webview_set_title(?C_webview_t $w, voidptr $title): int;
+extern fn C_webview_set_size(?C_webview_t $w, int $width, int $height, int $hint): int;
+
+// ---- 内容与脚本 ----
+extern fn C_webview_navigate(?C_webview_t $w, voidptr $url): int;
+extern fn C_webview_set_html(?C_webview_t $w, voidptr $html): int;
+extern fn C_webview_init(?C_webview_t $w, voidptr $js): int;
+extern fn C_webview_eval(?C_webview_t $w, voidptr $js): int;
+
+// ---- JS 双向绑定：回调 = webview_bind(w, name, fn, arg)，
+//      fn(id, req, arg)——req 是 JSON 参数数组串，回应走 respond() ----
+extern fn C_webview_bind(?C_webview_t $w, voidptr $name, cfun(voidptr, voidptr, voidptr): void $fn, ?voidptr $arg): int;
+extern fn C_webview_unbind(?C_webview_t $w, voidptr $name): int;
+extern fn C_webview_return(?C_webview_t $w, voidptr $id, int $status, voidptr $result): int;
