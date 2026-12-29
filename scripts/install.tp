@@ -1,18 +1,19 @@
 use Os\Process;
 use function Os\isFile;
 
+// 相对路径以**包根**为基准（钩子规范 cwd=包根；dev 从包根跑 tphp run scripts/install.tp）
 function main(): !void {
-    $file = "../webview.o";
+    $file = "webview.o";
     $args = [
         "-c",
-        "../webview/src/webview.cc",
+        "webview/src/webview.cc",
         "-O2",
         // WEBVIEW_API 在 C++ 下默认展开为 inline：未被 odr-use 的 API（如
         // webview_unbind/webview_return）不发射符号，链接期 undefined——
         // 静态链接场景按头文件约定定义 WEBVIEW_STATIC（= extern）
         "-DWEBVIEW_STATIC",
-        "-I../webview/include",
-        "-I../webview2",
+        "-Iwebview/include",
+        "-Iwebview2",
         "-o",
         $file
     ];
