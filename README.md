@@ -7,7 +7,9 @@ TinyPHP 的 webview GUI 库：一套代码创建原生窗口、加载 HTML 页�
 
 - llvm + clang（构建 C++ 载荷，链接必须用 clang）
 - Windows：WebView2 Runtime（Win10/11 自带 Edge 即含）
-- Linux：WebKitGTK（`webkit2gtk-4.1`）
+- Linux：GTK 3 + WebKitGTK 4.1 开发头，安装：
+  - Debian/Ubuntu：`sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev`
+  - Fedora：`sudo dnf install gtk3-devel webkit2gtk4.1-devel`
 - macOS：系统 WebKit 框架
 
 ## 构建
