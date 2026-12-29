@@ -180,15 +180,81 @@ struct Event
         C_webview_eval($w, cStr($js));
     }
 
-    /** 成功回包：$json 为 JSON 文本（通常 Json::encode(class/struct)），
-     *  JS 侧 `await window.<name>(...)` 得到该值 */
+    /** 成功回包：$json 为 JSON 文本（通常 Json::encode(class/struct) 的输出），
+     *  JS 侧 `await window.<name>(...)` 得到该值。
+     *  纯字符串回包用 retStr()；裸字符串（不构成 JSON）在此 panic 断言——
+     *  否则错误会推迟到 JS 侧 JSON.parse 失败，难以定位。 */
     public function ret(string $json): void
     {
         $w = $this->w;
         if ($w == null) {
             return; // 窗口已销毁：丢弃（飞行回调与 destroy 的微秒级竞态，与 V/Go 同权衡）
         }
+        $n = $json->length();
+        $i = 0;
+        for (true) { // 跳过前导空白
+            if ($i >= $n) {
+                break;
+            }
+            $c = $json->byteAt($i);
+            if ($c != 32 && $c != 9 && $c != 10 && $c != 13) {
+                break;
+            }
+            $i = $i + 1;
+        }
+        $first = $i < $n ? $json->byteAt($i) : 0;
+        $valid = $first == 123 || $first == 91 || $first == 34 || $first == 45
+            || ($first >= 48 && $first <= 57)
+            || $first == 116 || $first == 102 || $first == 110; // { [ " digit - t f n
+        if (!$valid) {
+            panic("Event::ret expects JSON text (Json::encode output);"
+                + " for plain strings use Event::retStr()");
+        }
         C_webview_return($w, cStr($this->id), 0, cStr($json));
+    }
+
+    /** 成功回包：纯字符串值（自动转义为 JSON 字符串，JS 侧 await 得到原字符串） */
+    public function retStr(string $value): void
+    {
+        $this->ret(self::jsonQuote($value));
+    }
+
+    /** JSON 字符串字面量编码：引号/反斜杠/控制字符转义，UTF-8 字节直通 */
+    private static function jsonQuote(string $s): string
+    {
+        $hex = "0123456789abcdef";
+        $out = "\"";
+        $n = $s->length();
+        $i = 0;
+        for (true) {
+            if ($i >= $n) {
+                break;
+            }
+            $b = $s->byteAt($i);
+            if ($b == 34) {
+                $out = $out + "\\\"";
+            } elseif ($b == 92) {
+                $out = $out + "\\\\";
+            } elseif ($b == 10) {
+                $out = $out + "\\n";
+            } elseif ($b == 13) {
+                $out = $out + "\\r";
+            } elseif ($b == 9) {
+                $out = $out + "\\t";
+            } elseif ($b == 8) {
+                $out = $out + "\\b";
+            } elseif ($b == 12) {
+                $out = $out + "\\f";
+            } elseif ($b < 32) {
+                $hi = ($b - ($b % 16)) / 16;
+                $lo = $b % 16;
+                $out = $out + "\\u00" + $hex->substrBytes($hi, 1) + $hex->substrBytes($lo, 1);
+            } else {
+                $out = $out + $s->substrBytes($i, 1);
+            }
+            $i = $i + 1;
+        }
+        return $out + "\"";
     }
 
     /** 错误回包：JS 侧 await 抛出（status != 0 的 webview 约定） */

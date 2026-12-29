@@ -106,8 +106,10 @@ HTML);
   `argFloat(i)` / `argStr(i)` / `argBool(i)` 按类型取标量、`argJson(i)` 取
   任意元素的 JSON 文本（嵌套对象/数组交 `Json::decode` 落类型）。
   类型不符或下标越界按断言 panic（编程错误，不应发生）。
-- **回包**：`ret($json)` 传 JSON 文本（`Json::encode(...)` 的输出）；
-  不调用 `ret` 则该次 `await` 永不 settle（fire-and-forget 场景）。
+- **回包**：`ret($json)` 传 JSON 文本（`Json::encode(...)` 的输出），**纯字符串用
+  `retStr($value)`**（自动转义）——裸字符串（不构成 JSON）会在 TP 侧 panic 断言，
+  不会拖到 JS 侧 `JSON.parse` 才报难懂的错；不调用 `ret` 则该次 `await` 永不
+  settle（fire-and-forget 场景）。
 - **回调线程**：回调在**独立工作线程**执行——TP 侧耗时操作（计算、sleep、IO）
   不会阻塞页面事件循环；`Event::ret` / `eval` 可在该线程直接调用。
 - **闭包捕获**：回调闭包可 `use` 捕获变量与对象，随回调过桥，无需手动注册。
@@ -141,7 +143,8 @@ HTML);
 | `argFloat(int $i): float` | 第 `$i` 个参数按小数取（整数亦可） |
 | `argStr(int $i): string` | 第 `$i` 个参数按字符串取 |
 | `argBool(int $i): bool` | 第 `$i` 个参数按布尔取 |
-| `ret(string $json): void` | 成功回包（JSON 文本） |
+| `ret(string $json): void` | 成功回包（JSON 文本，`Json::encode(...)` 的输出） |
+| `retStr(string $value): void` | 成功回包（纯字符串值，自动转义为 JSON 字符串） |
 | `retError(string $msg): void` | 错误回包（JS 侧 `await` 抛出） |
 | `eval(string $js): void` | 在页面上下文执行 JS |
 
