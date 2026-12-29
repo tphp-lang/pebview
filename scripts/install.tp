@@ -1,7 +1,10 @@
 use Os\Process;
 use function Os\isFile;
 
-// 相对路径以**包根**为基准（钩子规范 cwd=包根；dev 从包根跑 tphp run scripts/install.tp）
+// 相对路径以**包根**为基准（钩子规范 cwd=包根；dev 从包根跑 tphp run scripts/install.tp）。
+// 本脚本只做 -c 编译（产出 webview.o）：平台链接参数（-l/-framework）由 c.tp 的
+// #flag 在最终应用构建时提供，此处不传（-c 阶段传入只会产生
+// 'linker' input unused 警告）。
 function main(): !void {
     $file = "webview.o";
     $args = [
@@ -17,46 +20,16 @@ function main(): !void {
         "-o",
         $file
     ];
-    if (TPHP_OS == "windows") {
-        $args->pushAll(
-            [
-                "-ldwmapi",
-                "-lcomdlg32",
-                "-lgdi32",
-                "-lshlwapi",
-                "-lversion",
-                "-lc++",
-                "-lunwind"
-            ]
-        );
-    } else if (TPHP_OS == "linux") {
-        $args->pushAll(
-            [
-                "-ldl",
-                "-lwebkit2gtk-4.1",
-                "-ljavascriptcoregtk-4.1",
-                "-lgtk-3",
-                "-lgdk-3",
-                "-lgobject-2.0",
-                "-lglib-2.0",
-                "-lpthread",
-                "-lstdc++"
-            ]
-        );
-    } else {
-        $args->pushAll([
-            "-lc++",
-            "-framework",
-            "WebKit",
-            "-framework",
-            "Cocoa",
-            "-framework",
-            "Carbon",
-            "-framework",
-            "Foundation",
-            "-framework",
-            "AppKit"
-        ]);
+    if (TPHP_OS == "linux") {
+        // 预检 GTK/WebKitGTK 开发头：缺失时 clang 只报 gtk/gtk.h not found，
+        // 给不出可执行的修复动作——先查 pkg-config 直接给出安装指引
+        $chk = new Process("pkg-config", ["--exists", "gtk+-3.0", "webkit2gtk-4.1"]);
+        $r0 = $chk->run();
+        if ($r0->exitCode != 0) {
+            error("GTK/WebKitGTK development headers not found - Debian/Ubuntu:"
+                + " sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev"
+                + " (other distros: install the gtk3 / webkit2gtk development packages)");
+        }
     }
     $p = new Process("clang", $args);
     $r = $p->run();
