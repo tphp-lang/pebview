@@ -59,8 +59,9 @@ function main(): !void {
         ]);
     }
     $p = new Process("clang", $args);
-    $p->run();
-    if (!isFile($file)) {
-        error("Failed to compile webview.o");
+    $r = $p->run();
+    if ($r->exitCode != 0 || !isFile($file)) {
+        error("Failed to compile webview.o: exit=" + strval($r->exitCode)
+            + " err=" + $r->err + " out=" + $r->out);
     }
 }
