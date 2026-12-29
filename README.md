@@ -60,30 +60,35 @@ use Pebview\Window;
 use Pebview\Event;
 use Json;
 
-class DoubleIn  { public int $n = 0; }
-class DoubleOut { public int $v = 0; }
+class PairIn  { public int $a = 0; public int $b = 0; }
+class PairOut { public int $v = 0; }
 
 function main(): void
 {
     $w = new Window(false);
 
-    $w->bind("double", function (Event $e): void {
-        // 参数：JS 传单个对象 → 剥外层 [] 后交给 Json 库落到具体类型
-        $raw = $e->argsJson();
-        $in:DoubleIn = Json::decode($raw) or { $e->retError("bad args"); return; };
+    $w->bind("sum", function (Event $e): void {
+        // JS 侧 window.sum(20, 22, "x")：多个位置参数按下标取值
+        $a = $e->argInt(0);               // 20
+        $b = $e->argInt(1);               // 22
+        $s = $e->argStr(2);               // "x"
 
-        $out = new DoubleOut();
-        $out->v = $in->n * 2;
+        // 嵌套对象/数组用 argJson 取出，再交给 Json 库落到具体类型
+        $raw = $e->argJson(3);            // 若 JS 第 4 个参数是 {a:..,b:..}
+        $in:PairIn = Json::decode($raw) or { $e->retError("bad args"); return; };
 
-        $e->ret(Json::encode($out));        // 回包 → JS 侧 await 得到 {"v":42}
-        // 或 $e->retError("msg")           // → await 抛出
-        // 或 $e->eval("console.log(1)")    // → 主动执行页面 JS
+        $out = new PairOut();
+        $out->v = $a + $b + $in->a + $in->b;
+
+        $e->ret(Json::encode($out));      // 回包 → JS 侧 await 得到 {"v":44}
+        // 或 $e->retError("msg")         // → await 抛出
+        // 或 $e->eval("console.log(1)")  // → 主动执行页面 JS
     });
 
     $w->setHtml(<<<'HTML'
 <!DOCTYPE html><html><body><script>
 (async () => {
-    const r = await window.double({n: 21});   // r = {v: 42}
+    const r = await window.sum(20, 22, "x", {a:1, b:1});  // r = {v:44}
     document.title = JSON.stringify(r);
 })();
 </script></body></html>
@@ -96,9 +101,11 @@ HTML);
 
 约定与行为：
 
-- **参数**：JS 侧传**单个值**（推荐对象，多参数打包进字段）；`argsJson()` 返回
-  去掉外层 `[]` 的 JSON 文本，用 `Json::decode` 落到具体 `class`/`struct`。
-  零参数调用返回 `""`，无需 decode。
+- **参数**：JS 侧 `window.name(...)` 的**任意个位置参数**原样成为 JSON 数组
+  （`[]` 为零参数），按**下标**取值：`argCount()` 个数、`argInt(i)` /
+  `argFloat(i)` / `argStr(i)` / `argBool(i)` 按类型取标量、`argJson(i)` 取
+  任意元素的 JSON 文本（嵌套对象/数组交 `Json::decode` 落类型）。
+  类型不符或下标越界按断言 panic（编程错误，不应发生）。
 - **回包**：`ret($json)` 传 JSON 文本（`Json::encode(...)` 的输出）；
   不调用 `ret` 则该次 `await` 永不 settle（fire-and-forget 场景）。
 - **回调线程**：回调在**独立工作线程**执行——TP 侧耗时操作（计算、sleep、IO）
@@ -128,7 +135,12 @@ HTML);
 
 | 成员 | 说明 |
 | --- | --- |
-| `argsJson(): string` | 本次调用的参数 JSON（剥外层 `[]`；零参数为 `""`） |
+| `argCount(): int` | 本次调用的参数个数（零参数为 `0`） |
+| `argJson(int $i): string` | 第 `$i` 个参数的 JSON 文本（嵌套对象/数组用它） |
+| `argInt(int $i): int` | 第 `$i` 个参数按整数取 |
+| `argFloat(int $i): float` | 第 `$i` 个参数按小数取（整数亦可） |
+| `argStr(int $i): string` | 第 `$i` 个参数按字符串取 |
+| `argBool(int $i): bool` | 第 `$i` 个参数按布尔取 |
 | `ret(string $json): void` | 成功回包（JSON 文本） |
 | `retError(string $msg): void` | 错误回包（JS 侧 `await` 抛出） |
 | `eval(string $js): void` | 在页面上下文执行 JS |

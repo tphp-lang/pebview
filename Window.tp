@@ -107,9 +107,9 @@ class Window {
      * cfun+ctx 自动配对（spec 18 §3 方向 A'）：捕获 $func/$w 的闭包直接作
      * C 回调，末位 ctx 实参省略——装箱由调用点生成，无注册表/token 样板。
      * 回调在独立工作线程执行（页面事件循环不被 TP 侧耗时阻塞）：
-     *   $w->bind("double", function (Event $e): void {
-     *       $raw = $e->argsJson();                          // 参数 JSON（剥外层 []）
-     *       $in:In = Json::decode($raw) or { ... };         // 落到具体 class/struct
+     *   $w->bind("sum", function (Event $e): void {
+     *       $a = $e->argInt(0);                            // JS 多个位置参数按下标取值
+     *       $in:In = Json::decode($e->argJson(1)) or { ... }; // 嵌套值落具体类型
      *       $e->ret(Json::encode($out));                    // 回包 → JS 侧 await 得到值
      *       $e->retError("msg");                            // 或报错 → await 抛出
      *       $e->eval("...");                                // 或主动调 JS
