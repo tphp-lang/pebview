@@ -1,4 +1,5 @@
 use Os\Process;
+use Os\ProcessResult;
 use function Os\isFile;
 
 // 相对路径以**包根**为基准（钩子规范 cwd=包根；dev 从包根跑 tphp run scripts/install.tp）。
@@ -45,10 +46,33 @@ function main(): !void {
             }
         }
     }
-    $p = new Process("clang", $args);
+    // 预检可用的 clang 可执行文件：部分 Linux 环境只装了 clang-XX 而没有 clang 软链，
+    // 或未安装 clang 时 Process 返回 exit=127 且输出为空（execvp 失败），给出可读安装指引
+    $clangBin = "";
+    $cands = ["clang", "clang-21", "clang-20", "clang-19", "clang-18", "clang-17", "clang-16", "clang-15", "clang-14"];
+    for ($i = 0; $i < $cands->length(); $i++) {
+        if ($clangBin == "") {
+            $probe = new Process($cands[$i], ["--version"]);
+            $pr = $probe->run() or { ProcessResult{exitCode: 127, out: "", err: ""} };
+            if ($pr->exitCode == 0) {
+                $clangBin = $cands[$i];
+            }
+        }
+    }
+    if ($clangBin == "") {
+        error("clang C++ compiler not found (tried clang, clang-21..14) - Debian/Ubuntu: "
+            + "sudo apt install clang; Fedora: sudo dnf install clang; macOS: xcode-select --install");
+    }
+    $p = new Process($clangBin, $args);
     $r = $p->run();
     if ($r->exitCode != 0 || !isFile($file)) {
         error("Failed to compile webview.o: exit=" + strval($r->exitCode)
             + " err=" + $r->err + " out=" + $r->out);
+    }
+    if ($clangBin != "clang") {
+        // --cc clang 也固定查找名为 clang 的可执行文件，提醒补软链或安装 clang 元包
+        println("pebview: webview.o built with " + $clangBin + "; app linking (--cc clang)"
+            + " requires a 'clang' command on PATH (e.g. sudo apt install clang, or: sudo ln -sf /usr/bin/"
+            + $clangBin + " /usr/local/bin/clang)");
     }
 }

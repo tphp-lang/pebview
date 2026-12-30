@@ -5,7 +5,10 @@ TinyPHP 的 webview GUI 库：一套代码创建原生窗口、加载 HTML 页�
 
 ## 环境要求
 
-- llvm + clang（构建 C++ 载荷，链接必须用 clang）
+- llvm + clang（构建 C++ 载荷，链接必须用 `clang` 命令）：Debian/Ubuntu `sudo apt install clang`，
+  Fedora `sudo dnf install clang`；若只装了版本化命令（如 `clang-19`）而无 `clang` 软链，
+  安装钩子会先尝试版本化命令编译 `webview.o` 并打印软链指引，但后续 `tphp build --cc clang`
+  仍需 PATH 中存在 `clang`
 - Windows：WebView2 Runtime（Win10/11 自带 Edge 即含）
 - Linux：GTK 3 + WebKitGTK 4.1 开发头，安装：
   - Debian/Ubuntu：`sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev`
@@ -176,3 +179,6 @@ pebview/
 - **窗口创建失败（`WebView2 runtime missing?`）**：安装 WebView2 Runtime，
   或确认系统 Edge 可用。
 - **修改了 `webview/` 源码后行为没变**：重跑 `tphp run scripts/install.tp`。
+- **安装报 `Failed to compile webview.o: exit=127` 或 `clang C++ compiler not found`**：
+  系统未安装 clang 或 PATH 中没有 `clang` 命令（`execvp` 找不到程序返回 127）；请安装 clang
+  （Debian/Ubuntu `sudo apt install clang`），仅装 `clang-XX` 而未建软链时按提示补 `/usr/local/bin/clang` 软链。
