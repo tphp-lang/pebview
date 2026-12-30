@@ -8,9 +8,9 @@ use function Threads\spawnDetached;
  */
 class Window {
 
-    private ?C_webview_t $w = null;
+    private $w: ?C_webview_t = null;
 
-    public function __construct(bool $debug) {
+    public function __construct($debug: bool) {
         $b = if ($debug) { 1 } else { 0 };
         $this->w = C_webview_create($b, null) or { error("Failed to create webview (WebView2 runtime missing?)"); };
     }
@@ -20,7 +20,7 @@ class Window {
      * @param string $title 窗口标题
      * @return $this
      */
-    public function setTitle(string $title): !self {
+    public function setTitle($title: string): !self {
         $w = $this->w or { panic("Window already destroyed"); };
         $res = C_webview_set_title($w, cStr($title));
         if ($res != 0) {
@@ -36,7 +36,7 @@ class Window {
      * @param Hint $hint 窗口大小提示
      * @return $this
      */
-    public function setSize(int $width, int $height, Hint $hint): !self {
+    public function setSize($width: int, $height: int, $hint: Hint): !self {
         $w = $this->w or { panic("Window already destroyed"); };
         $res = C_webview_set_size($w, $width, $height, $hint->value);
         if ($res != 0) {
@@ -50,7 +50,7 @@ class Window {
      * @param string $url 要导航的 URL
      * @return $this
      */
-    public function navigate(string $url): !self {
+    public function navigate($url: string): !self {
         $w = $this->w or { panic("Window already destroyed"); };
         $res = C_webview_navigate($w, cStr($url));
         if ($res != 0) {
@@ -64,7 +64,7 @@ class Window {
      * @param string $html 要设置的 HTML 内容
      * @return $this
      */
-    public function setHtml(string $html): !self {
+    public function setHtml($html: string): !self {
         $w = $this->w or { panic("Window already destroyed"); };
         $res = C_webview_set_html($w, cStr($html));
         if ($res != 0) {
@@ -78,7 +78,7 @@ class Window {
      * @param string $js 要初始化的 JS 代码
      * @return $this
      */
-    public function initJs(string $js): !self {
+    public function initJs($js: string): !self {
         $w = $this->w or { panic("Window already destroyed"); };
         $res = C_webview_init($w, cStr($js));
         if ($res != 0) {
@@ -92,7 +92,7 @@ class Window {
      * @param string $js 要执行的 JS 代码
      * @return $this
      */
-    public function evalJs(string $js): !self {
+    public function evalJs($js: string): !self {
         $w = $this->w or { panic("Window already destroyed"); };
         $res = C_webview_eval($w, cStr($js));
         if ($res != 0) {
@@ -107,7 +107,7 @@ class Window {
      * cfun+ctx 自动配对（spec 18 §3 方向 A'）：捕获 $func/$w 的闭包直接作
      * C 回调，末位 ctx 实参省略——装箱由调用点生成，无注册表/token 样板。
      * 回调在独立工作线程执行（页面事件循环不被 TP 侧耗时阻塞）：
-     *   $w->bind("sum", function (Event $e): void {
+     *   $w->bind("sum", function ($e: Event): void {
      *       $a = $e->argInt(0);                            // JS 多个位置参数按下标取值
      *       $in:In = Json::decode($e->argJson(1)) or { ... }; // 嵌套值落具体类型
      *       $e->ret(Json::encode($out));                    // 回包 → JS 侧 await 得到值
@@ -120,12 +120,12 @@ class Window {
      * @param fn(Event): void $func 回调（可带 use 捕获，运行于工作线程）
      * @return $this
      */
-    public function bind(string $name, fn(Event): void $func): !self {
+    public function bind($name: string, $func: fn(Event): void): !self {
         $w = $this->w or { panic("Window already destroyed"); };
         $res = C_webview_bind(
             $w,
             cStr($name),
-            function (voidptr $id, voidptr $req) use ($func, $w): void {
+            function ($id: voidptr, $req: voidptr) use ($func, $w): void {
                 $idStr = strFromC($id);   // 立即拷贝：C 缓冲随回调返回即失效（V copy_char 同款）
                 $reqStr = strFromC($req);
                 spawnDetached(function () use ($func, $w, $idStr, $reqStr): void {
@@ -146,7 +146,7 @@ class Window {
      * @param string $name 要解绑的 JS 名称
      * @return $this
      */
-    public function unbind(string $name): !self {
+    public function unbind($name: string): !self {
         $w = $this->w or { panic("Window already destroyed"); };
         $res = C_webview_unbind($w, cStr($name));
         if ($res != 0) {
@@ -173,7 +173,7 @@ class Window {
      */
     public function terminate(): void {
         $w = $this->w or { panic("Window already destroyed"); };
-        C_webview_dispatch($w, function (voidptr $w2, voidptr $arg2): void {
+        C_webview_dispatch($w, function ($w2: voidptr, $arg2: voidptr): void {
             C_webview_terminate($w2);
         }, null);
     }

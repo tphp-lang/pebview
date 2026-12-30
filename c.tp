@@ -33,26 +33,26 @@ const NATIVE_HANDLE_UI_WIDGET = 1;
 const NATIVE_HANDLE_BROWSER_CONTROLLER = 2;
 
 // ---- 实例生命周期（webview_t = void*，create 失败返回 null）----
-extern fn C_webview_create(int $debug, ?voidptr $window): ?C_webview_t;
-extern fn C_webview_destroy(?C_webview_t $w): int;
-extern fn C_webview_run(?C_webview_t $w): int;
-extern fn C_webview_terminate(?C_webview_t $w): int;
-extern fn C_webview_dispatch(?C_webview_t $w, cfun(voidptr, voidptr): void $fn, ?voidptr $arg): int;
+extern fn C_webview_create($debug: int, $window: ?voidptr): ?C_webview_t;
+extern fn C_webview_destroy($w: ?C_webview_t): int;
+extern fn C_webview_run($w: ?C_webview_t): int;
+extern fn C_webview_terminate($w: ?C_webview_t): int;
+extern fn C_webview_dispatch($w: ?C_webview_t, $fn: cfun(voidptr, voidptr): void, $arg: ?voidptr): int;
 
 // ---- 窗口 ----
-extern fn C_webview_get_window(?C_webview_t $w): ?voidptr;
-extern fn C_webview_get_native_handle(?C_webview_t $w, int $kind): ?voidptr;
-extern fn C_webview_set_title(?C_webview_t $w, voidptr $title): int;
-extern fn C_webview_set_size(?C_webview_t $w, int $width, int $height, int $hint): int;
+extern fn C_webview_get_window($w: ?C_webview_t): ?voidptr;
+extern fn C_webview_get_native_handle($w: ?C_webview_t, $kind: int): ?voidptr;
+extern fn C_webview_set_title($w: ?C_webview_t, $title: voidptr): int;
+extern fn C_webview_set_size($w: ?C_webview_t, $width: int, $height: int, $hint: int): int;
 
 // ---- 内容与脚本 ----
-extern fn C_webview_navigate(?C_webview_t $w, voidptr $url): int;
-extern fn C_webview_set_html(?C_webview_t $w, voidptr $html): int;
-extern fn C_webview_init(?C_webview_t $w, voidptr $js): int;
-extern fn C_webview_eval(?C_webview_t $w, voidptr $js): int;
+extern fn C_webview_navigate($w: ?C_webview_t, $url: voidptr): int;
+extern fn C_webview_set_html($w: ?C_webview_t, $html: voidptr): int;
+extern fn C_webview_init($w: ?C_webview_t, $js: voidptr): int;
+extern fn C_webview_eval($w: ?C_webview_t, $js: voidptr): int;
 
 // ---- JS 双向绑定：回调 = webview_bind(w, name, fn, arg)，
 //      fn(id, req, arg)——req 是 JSON 参数数组串，回应走 respond() ----
-extern fn C_webview_bind(?C_webview_t $w, voidptr $name, cfun(voidptr, voidptr, voidptr): void $fn, ?voidptr $arg): int;
-extern fn C_webview_unbind(?C_webview_t $w, voidptr $name): int;
-extern fn C_webview_return(?C_webview_t $w, voidptr $id, int $status, voidptr $result): int;
+extern fn C_webview_bind($w: ?C_webview_t, $name: voidptr, $fn: cfun(voidptr, voidptr, voidptr): void, $arg: ?voidptr): int;
+extern fn C_webview_unbind($w: ?C_webview_t, $name: voidptr): int;
+extern fn C_webview_return($w: ?C_webview_t, $id: voidptr, $status: int, $result: voidptr): int;

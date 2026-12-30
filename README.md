@@ -62,14 +62,14 @@ use Pebview\Window;
 use Pebview\Event;
 use Json;
 
-class PairIn  { public int $a = 0; public int $b = 0; }
-class PairOut { public int $v = 0; }
+class PairIn  { public $a: int = 0; public $b: int = 0; }
+class PairOut { public $v: int = 0; }
 
 function main(): void
 {
     $w = new Window(false);
 
-    $w->bind("sum", function (Event $e): void {
+    $w->bind("sum", function ($e: Event): void {
         // JS 侧 window.sum(20, 22, "x")：多个位置参数按下标取值
         $a = $e->argInt(0);               // 20
         $b = $e->argInt(1);               // 22
@@ -122,15 +122,15 @@ HTML);
 
 | 方法 | 说明 |
 | --- | --- |
-| `new Window(bool $debug)` | 创建窗口；`true` 打开 devtools |
-| `setTitle(string $title): !self` | 窗口标题（链式） |
-| `setSize(int $w, int $h, Hint $hint): !self` | 窗口尺寸与提示 |
-| `navigate(string $url): !self` | 导航到 URL |
-| `setHtml(string $html): !self` | 直接加载 HTML 内容 |
-| `initJs(string $js): !self` | 页面加载前注入 JS |
-| `evalJs(string $js): !self` | 执行页面 JS |
-| `bind(string $name, fn(Event): void $func): !self` | 注册 `window.name` 全局函数 |
-| `unbind(string $name): !self` | 解绑 |
+| `new Window($debug: bool)` | 创建窗口；`true` 打开 devtools |
+| `setTitle($title: string): !self` | 窗口标题（链式） |
+| `setSize($w: int, $h: int, $hint: Hint): !self` | 窗口尺寸与提示 |
+| `navigate($url: string): !self` | 导航到 URL |
+| `setHtml($html: string): !self` | 直接加载 HTML 内容 |
+| `initJs($js: string): !self` | 页面加载前注入 JS |
+| `evalJs($js: string): !self` | 执行页面 JS |
+| `bind($name: string, $func: fn(Event): void): !self` | 注册 `window.name` 全局函数 |
+| `unbind($name: string): !self` | 解绑 |
 | `run(): void` | 进入事件循环（阻塞至窗口关闭） |
 | `terminate(): void` | 请求退出 `run()`（任意线程可调） |
 | `destroy(): void` | 销毁窗口（幂等；退出前调用一次） |
@@ -140,15 +140,15 @@ HTML);
 | 成员 | 说明 |
 | --- | --- |
 | `argCount(): int` | 本次调用的参数个数（零参数为 `0`） |
-| `argJson(int $i): string` | 第 `$i` 个参数的 JSON 文本（嵌套对象/数组用它） |
-| `argInt(int $i): int` | 第 `$i` 个参数按整数取 |
-| `argFloat(int $i): float` | 第 `$i` 个参数按小数取（整数亦可） |
-| `argStr(int $i): string` | 第 `$i` 个参数按字符串取 |
-| `argBool(int $i): bool` | 第 `$i` 个参数按布尔取 |
-| `ret(string $json): void` | 成功回包（JSON 文本，`Json::encode(...)` 的输出） |
-| `retStr(string $value): void` | 成功回包（纯字符串值，自动转义为 JSON 字符串） |
-| `retError(string $msg): void` | 错误回包（JS 侧 `await` 抛出） |
-| `eval(string $js): void` | 在页面上下文执行 JS |
+| `argJson($i: int): string` | 第 `$i` 个参数的 JSON 文本（嵌套对象/数组用它） |
+| `argInt($i: int): int` | 第 `$i` 个参数按整数取 |
+| `argFloat($i: int): float` | 第 `$i` 个参数按小数取（整数亦可） |
+| `argStr($i: int): string` | 第 `$i` 个参数按字符串取 |
+| `argBool($i: int): bool` | 第 `$i` 个参数按布尔取 |
+| `ret($json: string): void` | 成功回包（JSON 文本，`Json::encode(...)` 的输出） |
+| `retStr($value: string): void` | 成功回包（纯字符串值，自动转义为 JSON 字符串） |
+| `retError($msg: string): void` | 错误回包（JS 侧 `await` 抛出） |
+| `eval($js: string): void` | 在页面上下文执行 JS |
 
 ### `Pebview\Hint`（`setSize` 尺寸提示）
 

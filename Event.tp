@@ -22,11 +22,11 @@ use Json;
  */
 struct Event
 {
-    public ?C_webview_t $w;
-    public string $id;
-    public string $args; // 完整参数列表 JSON，如 [1,"a",true]
+    public $w: ?C_webview_t;
+    public $id: string;
+    public $args: string; // 完整参数列表 JSON，如 [1,"a",true]
 
-    public function __construct(?C_webview_t $w, string $id, string $args)
+    public function __construct($w: ?C_webview_t, $id: string, $args: string)
     {
         $this->w = $w;
         $this->id = $id;
@@ -74,7 +74,7 @@ struct Event
 
     /** 第 $i 个参数的 JSON 文本（`1`、`"a"`、`true`、`[1,2]`、`{"k":1}`）。
      *  越界 → panic（断言语义）。嵌套值交 Json::decode 落具体类型。 */
-    public function argJson(int $i): string
+    public function argJson($i: int): string
     {
         if ($i < 0) {
             panic("Event::argJson: index " + strval($i) + " < 0");
@@ -134,7 +134,7 @@ struct Event
     }
 
     /** 第 $i 个参数按 int 取（元素须为 JSON 整数；否则 panic 断言） */
-    public function argInt(int $i): int
+    public function argInt($i: int): int
     {
         $wrapped = '{"v":' + $this->argJson($i) + '}';
         $b:PeBoxInt = Json::decode($wrapped) or { panic("Event::argInt(" + strval($i) + "): not an int: " + $this->argJson($i)); };
@@ -142,7 +142,7 @@ struct Event
     }
 
     /** 第 $i 个参数按 float 取（整数亦可；否则 panic 断言） */
-    public function argFloat(int $i): float
+    public function argFloat($i: int): float
     {
         $wrapped = '{"v":' + $this->argJson($i) + '}';
         $b:PeBoxFloat = Json::decode($wrapped) or { panic("Event::argFloat(" + strval($i) + "): not a number: " + $this->argJson($i)); };
@@ -150,7 +150,7 @@ struct Event
     }
 
     /** 第 $i 个参数按 string 取（元素须为 JSON 字符串；否则 panic 断言） */
-    public function argStr(int $i): string
+    public function argStr($i: int): string
     {
         $wrapped = '{"v":' + $this->argJson($i) + '}';
         $b:PeBoxStr = Json::decode($wrapped) or { panic("Event::argStr(" + strval($i) + "): not a string: " + $this->argJson($i)); };
@@ -158,7 +158,7 @@ struct Event
     }
 
     /** 第 $i 个参数按 bool 取（true/false；否则 panic 断言） */
-    public function argBool(int $i): bool
+    public function argBool($i: int): bool
     {
         $t = $this->argJson($i);
         if ($t == "true") {
@@ -171,7 +171,7 @@ struct Event
     }
 
     /** 在页面上下文执行 JS */
-    public function eval(string $js): void
+    public function eval($js: string): void
     {
         $w = $this->w;
         if ($w == null) {
@@ -184,7 +184,7 @@ struct Event
      *  JS 侧 `await window.<name>(...)` 得到该值。
      *  纯字符串回包用 retStr()；裸字符串（不构成 JSON）在此 panic 断言——
      *  否则错误会推迟到 JS 侧 JSON.parse 失败，难以定位。 */
-    public function ret(string $json): void
+    public function ret($json: string): void
     {
         $w = $this->w;
         if ($w == null) {
@@ -214,13 +214,13 @@ struct Event
     }
 
     /** 成功回包：纯字符串值（自动转义为 JSON 字符串，JS 侧 await 得到原字符串） */
-    public function retStr(string $value): void
+    public function retStr($value: string): void
     {
         $this->ret(self::jsonQuote($value));
     }
 
     /** JSON 字符串字面量编码：引号/反斜杠/控制字符转义，UTF-8 字节直通 */
-    private static function jsonQuote(string $s): string
+    private static function jsonQuote($s: string): string
     {
         $hex = "0123456789abcdef";
         $out = "\"";
@@ -258,7 +258,7 @@ struct Event
     }
 
     /** 错误回包：JS 侧 await 抛出（status != 0 的 webview 约定） */
-    public function retError(string $msg): void
+    public function retError($msg: string): void
     {
         $w = $this->w;
         if ($w == null) {
@@ -269,6 +269,6 @@ struct Event
 }
 
 /* argXxx 的解码落点（Json 库 decode 必须落到具体 class；四个标量盒） */
-class PeBoxInt { public int $v = 0; }
-class PeBoxFloat { public float $v = 0.0; }
-class PeBoxStr { public string $v = ""; }
+class PeBoxInt { public $v: int = 0; }
+class PeBoxFloat { public $v: float = 0.0; }
+class PeBoxStr { public $v: string = ""; }
