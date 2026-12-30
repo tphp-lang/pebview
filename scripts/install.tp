@@ -31,6 +31,19 @@ function main(): !void {
                 + " sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev;"
                 + " Fedora: sudo dnf install gtk3-devel webkit2gtk4.1-devel");
         }
+        // GTK/WebKitGTK 头文件在 pkg-config 的非默认 include 路径下，
+        // 必须把 --cflags 逐项展开传给 clang（只取编译旗标，不带 -l 链接参数）
+        $cf = new Process("pkg-config", ["--cflags", "gtk+-3.0", "webkit2gtk-4.1"]);
+        $rc = $cf->run();
+        if ($rc->exitCode != 0) {
+            error("pkg-config --cflags failed: " + $rc->err);
+        }
+        $flat = $rc->out->replace("\n", " ")->replace("\t", " ")->replace("\r", " ");
+        for ($flat->split(" ") as $flag) {
+            if ($flag->length() > 0) {
+                $args[] = $flag;
+            }
+        }
     }
     $p = new Process("clang", $args);
     $r = $p->run();
