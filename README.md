@@ -27,6 +27,8 @@ tphp build main.tp --cc clang -o app.exe
 
 > `install.tp` 按平台分支选择系统库（Windows `-ldwmapi -lcomdlg32 ...`、
 > Linux `-lwebkit2gtk-4.1 ...`、macOS `-framework WebKit`）。
+> Windows 下 `libc++` 与 `libunwind` 已**静态链入**（`-l:libc++.a` / `-l:libunwind.a`），
+> 编译出的 exe 只依赖 Windows 系统 DLL，拷到没有 MSYS2/clang 的机器可直接运行。
 
 ## 最小示例
 

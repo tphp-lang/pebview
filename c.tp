@@ -7,7 +7,8 @@ namespace Pebview;
 
 #if windows {
     #flag -lole32 -ldwmapi -lcomdlg32 -lgdi32 -lshlwapi -lversion;
-    #flag -lc++ -lunwind;
+    // 精确指定静态库文件名（-l:xxx.a）：产物不依赖外部 libc++.dll / libunwind.dll，单文件可分发
+    #flag -l:libc++.a -l:libunwind.a;
 } #elseif linux {
     #flag -ldl -lwebkit2gtk-4.1 -ljavascriptcoregtk-4.1 -lgtk-3 -lgdk-3;
     #flag -lgobject-2.0 -lglib-2.0 -lpthread -lstdc++;
